@@ -737,6 +737,46 @@ label.chk.rem input{width:18px;height:18px}
 .qrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .qrow p{margin:0}
 .bigico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--brandl);color:var(--brandd);margin:0 auto 14px}
+
+/* ===================== v3: logo + touch ===================== */
+.lm{display:inline-flex;align-items:center;flex:none;line-height:0}
+.lm img{display:block;height:auto}
+.lm .ll{display:none}
+html[data-theme=light] .lm .ld{display:none}
+html[data-theme=light] .lm .ll{display:block}
+.ap .lm .ld{display:block!important}.ap .lm .ll{display:none!important}
+.ap .brand span{display:none}
+.top .brand{gap:10px}
+.top .brand .lm{filter:drop-shadow(0 2px 8px var(--gl))}
+.loading .lm{animation:lpulse 2.2s ease-in-out infinite}
+@keyframes lpulse{50%{opacity:.72;transform:scale(.97)}}
+.vlogo{display:flex;justify-content:center;margin:2px 0 6px}
+.rcpt .rh .lm{margin-right:2px}
+html{-webkit-tap-highlight-color:transparent}
+button,.btn,a,select,[onclick],label.pmo,input[type=checkbox]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.dock button,.hqa button,#sg button,.sh-out,.seg button,.hsw button,.tgl,.eye,.bio-btn,.pin,.hord,.hmc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dock button,#sg button,.seg button,.hsw button,.bio-btn,.sh-out,.hord,.hqr.card,.tgl{position:relative;overflow:hidden}
+.btn:active,.dock button:active,.hqa button:active,#sg button:active,.seg button:active,.hsw button:active,.tgl:active,.sh-out:active,.bio-btn:active{transform:scale(.96);transition:transform .08s}
+.dock .pay:active{transform:scale(.9)}
+.hmc:active,.hord:active,.hqr.card:active,.card[onclick]:active{transform:scale(.985);transition:transform .1s}
+.card:active::after,.bt:active::after{opacity:1}
+@media(max-width:899px){.ap .brand .lm img{width:96px}.top .brand .lm img{width:46px}}
+@media(hover:none){
+.btn:hover{background:var(--brand);color:var(--on)}
+.btn.gray:hover{background:var(--c2);color:var(--tx)}
+.btn.out:hover{background:transparent;color:var(--brandd)}
+.btn.red:hover{background:var(--redl);color:var(--red)}
+.grid .card:hover{transform:none;box-shadow:none;border-color:var(--line)}
+.htm:hover{transform:none;border-color:var(--line)}
+.hnd:hover .hndi{transform:none}
+.hsw button:hover{color:var(--mu);border-color:var(--line);transform:none}
+.hsw button.on:hover{color:var(--on);border-color:var(--brand)}
+.hqa button:hover i{transform:none}
+.bio-btn:hover{background:var(--brandl);color:var(--brandd);transform:none}
+.tgl:hover,.pin:hover{color:var(--mu);border-color:var(--line)}
+.tgl:hover svg{transform:none}
+tr:hover td{background:transparent}tr:hover td:first-child{box-shadow:none}
+}
 </style>
 </head>
 <body>
@@ -787,8 +827,11 @@ function toast(m, err) {
 }
 
 // ================= AUTH =================
-function logoMark() {
-  return '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2.5" style="fill:var(--brand)"/><rect x="14" y="2" width="10" height="10" rx="2.5" fill="currentColor" opacity=".35"/><rect x="2" y="14" width="10" height="10" rx="2.5" fill="currentColor" opacity=".35"/><rect x="14" y="14" width="10" height="10" rx="2.5" fill="currentColor" opacity=".35"/></svg>';
+function logoMark(w = 48) {
+  return `<i class="lm"><img class="ld" src="/logo-mark-dark.png" width="${w}" alt="AN Committees"><img class="ll" src="/logo-mark-light.png" width="${w}" alt="" aria-hidden="true"></i>`;
+}
+function logoFull(w = 220) {
+  return `<i class="lm lf2"><img class="ld" src="/logo-full-dark.png" width="${w}" alt="AN Committees - Connect, Manage, Grow"><img class="ll" src="/logo-full-light.png" width="${w}" alt="" aria-hidden="true"></i>`;
 }
 const nowKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const fmtMonth = k => { const [y, m] = String(k || '').split('-'); return m ? MON[+m - 1] + ' ' + y : '-'; };
@@ -878,7 +921,7 @@ function showAuth(mode = 'login') {
   $('app').innerHTML = `
   <div class="auth in">
     <section class="ap">
-      <div class="brand">${logoMark()}<span>AN Committees</span></div>
+      <div class="brand">${logoMark(150)}</div>
       <div class="apc">
         <div class="ring-demo" id="demo" aria-hidden="true">${ringSVG({ total_members: 12 }, { cur: 3 })}</div>
         <h1>Every installment, recorded and verified.</h1>
@@ -1008,7 +1051,7 @@ sb.auth.onAuthStateChange((ev, s) => { const b = bioGet(); if (b && s && s.user 
 // ================= BOOT / DATA =================
 function showLoader() {
   stopDemo();
-  $('app').innerHTML = `<div class="loading"><svg class="spin" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="20" fill="none" stroke-width="4" stroke-linecap="round"/></svg><p>Loading your committees</p></div>`;
+  $('app').innerHTML = `<div class="loading">${logoFull(210)}<svg class="spin" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="20" fill="none" stroke-width="4" stroke-linecap="round"/></svg><p>Loading your committees</p></div>`;
 }
 async function boot() {
   if (/^#verify=/.test(location.hash)) return showVerify(decodeURIComponent(location.hash.slice(8)));
@@ -1169,8 +1212,11 @@ function navGlowTo(b) {
 document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('#nav button'); if (b) navGlowTo(b); });
 document.addEventListener('mousemove', e => { const n = e.target.closest && e.target.closest('#nav'); if (n) n.style.setProperty('--gx', (e.clientX - n.getBoundingClientRect().left) + 'px'); });
 document.addEventListener('mouseout', e => { const n = $('nav'); if (!n || !e.target.closest || !e.target.closest('#nav')) return; const to = e.relatedTarget; if (!to || !to.closest || !to.closest('#nav')) n.classList.remove('hov'); });
+const RIP_SEL = '.btn,.hqa button i,.dock button,#sg button,.seg button,.hsw button,.tgl,.bio-btn,.sh-out,.hmc,.hord,.hqr.card';
 document.addEventListener('pointerdown', e => {
-  const b = e.target.closest && e.target.closest('.btn,.hqa button i,.dock .pay'); if (!b || b.disabled || reduced()) return;
+  const c = e.target.closest && e.target.closest('.card,.bt'); if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
+  const b = e.target.closest && e.target.closest(RIP_SEL); if (!b || b.disabled || reduced()) return;
+  if (e.pointerType === 'touch' && navigator.vibrate && !/hmc|hord|hqr/.test(b.className)) { try { navigator.vibrate(6); } catch (x) {} }
   const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, sp = document.createElement('span');
   sp.className = 'rip'; sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
   b.appendChild(sp); setTimeout(() => sp.remove(), 700);
@@ -1671,6 +1717,8 @@ async function deliverPdf(bytes, name, title, mode) {
 async function pdfTask(fn) { try { toast('Preparing PDF...'); const L = await loadPdfLib(); await fn(L); } catch (e) { if (e && e.name === 'AbortError') return; toast('Could not create PDF: ' + (e.message || e), 1); } }
 
 // ================= PDF DOCUMENTS (pdf-lib) =================
+let _plogo = null;
+async function pdfLogoBytes() { if (_plogo) return _plogo; try { const r = await fetch('/logo-pdf.png'); if (r.ok) _plogo = await r.arrayBuffer(); } catch (e) {} return _plogo; }
 async function pdfKit(L, title) {
   const { PDFDocument, StandardFonts, rgb } = L;
   const doc = await PDFDocument.create(); doc.setTitle(title); doc.setAuthor('AN Committees'); doc.setCreator('AN Committees');
@@ -1678,6 +1726,7 @@ async function pdfKit(L, title) {
   k.ser = await doc.embedFont(StandardFonts.TimesRomanBold); k.serI = await doc.embedFont(StandardFonts.TimesRomanItalic);
   k.sans = await doc.embedFont(StandardFonts.Helvetica); k.sansB = await doc.embedFont(StandardFonts.HelveticaBold);
   Object.assign(k, { ink: rgb(.043, .051, .071), brass: rgb(.788, .643, .298), brassD: rgb(.58, .43, .1), mu: rgb(.44, .42, .37), line: rgb(.87, .85, .8), paper: rgb(.988, .978, .958), box: rgb(.955, .94, .9), light: rgb(.78, .75, .68), ok: rgb(.2, .5, .32), bad: rgb(.74, .28, .2), warn: rgb(.76, .48, .08) });
+  { const lb = await pdfLogoBytes(); k.logo = lb ? await doc.embedPng(lb) : null; }
   k.S = t => String(t == null ? '' : t).replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '?');
   k.wrap = (t, f, sz, mw) => { const out = []; String(k.S(t)).split(/\r?\n/).forEach(par => { let cur = ''; par.split(/\s+/).forEach(w => { const test = cur ? cur + ' ' + w : w; if (f.widthOfTextAtSize(test, sz) <= mw) cur = test; else { if (cur) out.push(cur); cur = w; } }); out.push(cur); }); return out; };
   k.tx = (pg, t, x, y, sz, f, col) => pg.drawText(k.S(t), { x, y, size: sz, font: f, color: col });
@@ -1687,11 +1736,12 @@ async function pdfKit(L, title) {
   k.header = (pg, kind, rl, rv, rs, h = 150) => {
     pg.drawRectangle({ x: 0, y: k.H - h, width: k.W, height: h, color: k.ink });
     pg.drawRectangle({ x: 0, y: k.H - h - 3, width: k.W, height: 3, color: k.brass });
-    k.tx(pg, 'AN COMMITTEES', 48, k.H - 72, 29, k.ser, k.brass); k.tx(pg, kind, 48, k.H - 98, 10, k.sansB, k.light);
+    if (k.logo) { const lw = 124, lh = lw * k.logo.height / k.logo.width; pg.drawImage(k.logo, { x: 48, y: k.H - h / 2 - lh / 2 + 4, width: lw, height: lh }); k.tx(pg, 'AN COMMITTEES', 48 + lw + 18, k.H - h / 2 + 4, 21, k.ser, k.brass); k.tx(pg, kind, 48 + lw + 18, k.H - h / 2 - 16, 10, k.sansB, k.light); }
+    else { k.tx(pg, 'AN COMMITTEES', 48, k.H - 72, 29, k.ser, k.brass); k.tx(pg, kind, 48, k.H - 98, 10, k.sansB, k.light); }
     k.rt(pg, rl, k.W - 48, k.H - 62, 8.5, k.sans, rgb(.7, .67, .6)); k.rt(pg, rv, k.W - 48, k.H - 88, 20, k.ser, rgb(.96, .93, .86));
     if (rs) k.rt(pg, rs, k.W - 48, k.H - 108, 9, k.sans, rgb(.7, .67, .6));
   };
-  k.mini = (pg, label) => { pg.drawRectangle({ x: 0, y: k.H - 50, width: k.W, height: 50, color: k.ink }); pg.drawRectangle({ x: 0, y: k.H - 52, width: k.W, height: 2, color: k.brass }); k.tx(pg, 'AN COMMITTEES', 48, k.H - 32, 15, k.ser, k.brass); k.rt(pg, label, k.W - 48, k.H - 31, 9, k.sans, k.light); };
+  k.mini = (pg, label) => { pg.drawRectangle({ x: 0, y: k.H - 50, width: k.W, height: 50, color: k.ink }); pg.drawRectangle({ x: 0, y: k.H - 52, width: k.W, height: 2, color: k.brass }); if (k.logo) { const lw = 56, lh = lw * k.logo.height / k.logo.width; pg.drawImage(k.logo, { x: 48, y: k.H - 25 - lh / 2, width: lw, height: lh }); k.tx(pg, 'AN COMMITTEES', 48 + lw + 10, k.H - 31, 13, k.ser, k.brass); } else k.tx(pg, 'AN COMMITTEES', 48, k.H - 32, 15, k.ser, k.brass); k.rt(pg, label, k.W - 48, k.H - 31, 9, k.sans, k.light); };
   k.stamp = (pg, cx, cy, a, b) => {
     pg.drawCircle({ x: cx, y: cy, size: 44, borderColor: k.brassD, borderWidth: 2, opacity: 0 }); pg.drawCircle({ x: cx, y: cy, size: 38, borderColor: k.brassD, borderWidth: .8, opacity: 0 });
     k.ct(pg, a, cx, cy + 2, 10.5, k.sansB, k.brassD); pg.drawRectangle({ x: cx - 20, y: cy - 5, width: 40, height: .8, color: k.brassD }); k.ct(pg, b, cx, cy - 18, 9, k.sansB, k.brassD);
@@ -2044,14 +2094,14 @@ function vAActivity() {
 
 // ---------- Public receipt verification ----------
 async function showVerify(no) {
-  $('app').innerHTML = `<div class="vwrap"><div class="card vcard"><div class="brand">${logoMark()}<span>AN Committees</span></div><div class="eb" style="margin-top:22px">Receipt verification</div><div id="vres"><p class="muted">Checking ${esc(no)}...</p></div><button class="btn out" style="margin-top:22px" onclick="leaveVerify()">Open AN Committees</button><p class="vfoot">Designed &amp; Developed by <em>Ahsan Ali</em></p></div></div>`;
+  $('app').innerHTML = `<div class="vwrap"><div class="card vcard"><div class="vlogo">${logoFull(230)}</div><div class="eb" style="margin-top:22px">Receipt verification</div><div id="vres"><p class="muted">Checking ${esc(no)}...</p></div><button class="btn out" style="margin-top:22px" onclick="leaveVerify()">Open AN Committees</button><p class="vfoot">Designed &amp; Developed by <em>Ahsan Ali</em></p></div></div>`;
   const r = await sb.rpc('verify_receipt', { p_no: no }); const row = !r.error && Array.isArray(r.data) ? r.data[0] : null, box = $('vres'); if (!box) return;
   if (r.error) box.innerHTML = '<p class="muted">Verification is not available right now.</p>';
   else if (!row) box.innerHTML = `<div class="vbad ser">Not found</div><p class="muted">No verified receipt matches <b>${esc(no)}</b>. Please check the number or contact the admin.</p>`;
   else box.innerHTML = `<div class="vok ser">Genuine receipt</div><div class="vamt ser">${money(row.amount)}</div>${kv([['Receipt no', esc(no)], ['Member', esc(row.member_name)], ['Committee', esc(row.committee)], ['For month', fmtMonth(row.month_label)], ['Verified on', fmtDT(row.verified_at)]])}`;
 }
 async function showVerifyPayout(no) {
-  $('app').innerHTML = `<div class="vwrap"><div class="card vcard"><div class="brand">${logoMark()}<span>AN Committees</span></div><div class="eb" style="margin-top:22px">Payout slip verification</div><div id="vres"><p class="muted">Checking ${esc(no)}...</p></div><button class="btn out" style="margin-top:22px" onclick="leaveVerify()">Open AN Committees</button><p class="vfoot">Designed &amp; Developed by <em>Ahsan Ali</em></p></div></div>`;
+  $('app').innerHTML = `<div class="vwrap"><div class="card vcard"><div class="vlogo">${logoFull(230)}</div><div class="eb" style="margin-top:22px">Payout slip verification</div><div id="vres"><p class="muted">Checking ${esc(no)}...</p></div><button class="btn out" style="margin-top:22px" onclick="leaveVerify()">Open AN Committees</button><p class="vfoot">Designed &amp; Developed by <em>Ahsan Ali</em></p></div></div>`;
   const r = await sb.rpc('verify_payout', { p_no: no }); const box = $('vres'); if (!box) return;
   const row = !r.error && Array.isArray(r.data) && r.data.length === 1 ? r.data[0] : null;
   if (r.error) box.innerHTML = '<p class="muted">Verification is not available right now.</p>';
@@ -2068,7 +2118,7 @@ function receiptText(p) {
 }
 function openReceipt(id) {
   const p = D.payments.find(x => x.id === id); if (!p || p.status !== 'verified') return;
-  openModal(`<div class="rcpt"><div class="rh">${logoMark()}<div><b>Payment receipt</b><span>${esc(p.receipt_no || '')}</span></div>${badge('verified')}</div>
+  openModal(`<div class="rcpt"><div class="rh">${logoMark(44)}<div><b>Payment receipt</b><span>${esc(p.receipt_no || '')}</span></div>${badge('verified')}</div>
     <div class="ramt">${money(p.amount)}</div>
     ${kv([['Member', esc(p.profiles?.name)], ['Committee', esc(p.memberships?.committees?.name)], ['For month', fmtMonth(p.month_label)], ['Method', p.method === 'cash' ? 'Cash' : esc(p.account_label || 'Bank / wallet')], ['Verified on', fmtDT(p.verified_at)], p.verify_note ? ['Remark from admin', esc(p.verify_note)] : null])}
     <div class="mfoot"><button class="btn gray" onclick="copyText(receiptText(D.payments.find(x => x.id === '${id}')))">Copy text</button>${navigator.canShare ? `<button class="btn out" onclick="receiptPdf('${id}','share')">Share PDF</button>` : ''}<button class="btn" onclick="receiptPdf('${id}','download')">Download PDF</button></div></div>`);
