@@ -777,6 +777,45 @@ button,.btn,a,select,[onclick],label.pmo,input[type=checkbox]{touch-action:manip
 .tgl:hover svg{transform:none}
 tr:hover td{background:transparent}tr:hover td:first-child{box-shadow:none}
 }
+
+/* ===================== v4: fingerprint unlock screen ===================== */
+.bio-hero{text-align:center;padding:6px 0 0}
+.bio-hero h2{margin:14px 0 4px}
+.bio-ava{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:var(--brand);color:var(--on);font:600 28px 'Cormorant Garamond',serif;box-shadow:0 0 0 6px var(--brandl)}
+.fp{position:relative;width:132px;height:132px;margin:26px auto 14px;border:0;border-radius:50%;background:var(--brandl);color:var(--brandd);cursor:pointer;display:grid;place-items:center;transition:transform .2s,background .3s,color .3s;-webkit-tap-highlight-color:transparent}
+.fp:active{transform:scale(.94)}
+.fp .fpi{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--card);border:1px solid var(--brand);overflow:hidden;box-shadow:0 8px 30px var(--gl)}
+.fp .fr{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--brand);opacity:0;pointer-events:none}
+.fp.idle .fr{animation:fring 2.8s ease-out infinite}
+.fp .r2{animation-delay:.9s!important}.fp .r3{animation-delay:1.8s!important}
+@keyframes fring{0%{transform:scale(.68);opacity:.7}100%{transform:scale(1.28);opacity:0}}
+.fp .sl{position:absolute;left:8px;right:8px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--brandd),transparent);box-shadow:0 0 12px var(--brand);opacity:0}
+.fp.scan .sl{opacity:1;animation:fscan 1.3s ease-in-out infinite alternate}
+@keyframes fscan{from{top:10px}to{top:72px}}
+.fp.scan .fr,.fp.busy .fr{animation:fring 1.4s ease-out infinite}
+.fp.busy .fpi{animation:lpulse 1s ease-in-out infinite}
+.fp .fck{position:absolute;width:84px;height:84px;opacity:0;transform:scale(.6);pointer-events:none}
+.fck circle{fill:var(--ok);stroke:none}.fck path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:44;stroke-dashoffset:44}
+.fp.ok{background:rgba(127,203,155,.16)}
+.fp.ok .fpi{opacity:0;transform:scale(.7);transition:.25s}
+.fp.ok .fr{display:none}
+.fp.ok .fck{opacity:1;transform:scale(1);transition:.35s cubic-bezier(.3,1.6,.5,1)}
+.fp.ok .fck path,.fck.on path{animation:fdraw .45s .2s ease forwards}
+@keyframes fdraw{to{stroke-dashoffset:0}}
+.fp-st{min-height:22px;font-weight:700;font-size:14px;color:var(--mu);transition:color .3s}
+.fp-st.scan{color:var(--brandd)}.fp-st.ok{color:var(--ok)}
+.fp-links{display:flex;justify-content:center;gap:10px;margin-top:22px;font-size:13px;color:var(--mu)}
+.fp-links a,.lnk-row a svg{cursor:pointer}
+.fp-links a{color:var(--brandd);font-weight:700;cursor:pointer}.fp-links a:hover{text-decoration:underline}
+.lnk-row a svg{vertical-align:-3px}
+.bio-hero.shake{animation:shake .4s}
+.bio-offer,.bio-done{text-align:center}
+.bio-offer h3,.bio-done h3{margin:6px 0 10px}
+.fp.mini{width:104px;height:104px;margin:4px auto 10px;cursor:default}.fp.mini .fpi{width:66px;height:66px}
+.bio-pts{list-style:none;margin:0 0 6px;padding:0;text-align:left;display:grid;gap:10px}
+.bio-pts li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:var(--c2);font-size:14px;font-weight:600}
+.bio-pts li svg{color:var(--brandd);flex:none}
+.bio-done .fck{width:76px;height:76px;margin:6px auto 8px;display:block;animation:pop .4s both}
 </style>
 </head>
 <body>
@@ -916,8 +955,9 @@ function animateCounts(root) {
 }
 
 // ================= AUTH =================
-function showAuth(mode = 'login') {
+function showAuth(mode = 'login', o = {}) {
   stopDemo();
+  const bio = mode === 'login' && !o.pw && bioGet();
   $('app').innerHTML = `
   <div class="auth in">
     <section class="ap">
@@ -930,18 +970,30 @@ function showAuth(mode = 'login') {
       <span class="fine">One turn per member, one payout per month.</span>
     </section>
     <section class="af"><button class="tgl auth-t" id="tgl2" onclick="toggleTheme()" aria-label="Switch light or dark mode">${themeBtnInner()}</button><div class="af-in">
+      ${bio ? `<div class="bio-hero">
+        <div class="bio-ava">${esc((bio.name || '?').trim().charAt(0).toUpperCase())}</div>
+        <h2>Welcome back${bio.name ? ', ' + esc(bio.name.split(' ')[0]) : ''}</h2>
+        <p class="muted">Confirm it is you to continue</p>
+        <button class="fp" id="fpbtn" onclick="bioLogin()" aria-label="Unlock with fingerprint">
+          <i class="fr r1"></i><i class="fr r2"></i><i class="fr r3"></i>
+          <span class="fpi">${ic('finger', 54)}<b class="sl"></b></span>
+          <svg class="fck" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 14-17"/></svg>
+        </button>
+        <div class="fp-st" id="fpst">Touch to unlock</div>
+        <div class="fp-links"><a onclick="showAuth('login',{pw:true})">Use password instead</a><span>.</span><a onclick="bioForget()">Not you?</a></div>
+      </div>` : `
       <h2>${mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
       <p class="muted">${mode === 'login' ? 'Log in with your phone number or email.' : 'We will email you a one-time code to verify your account.'}</p>
       <div class="seg">
-        <button class="${mode === 'login' ? 'on' : ''}" onclick="showAuth('login')">Log in</button>
+        <button class="${mode === 'login' ? 'on' : ''}" onclick="showAuth('login',{pw:true})">Log in</button>
         <button class="${mode === 'signup' ? 'on' : ''}" onclick="showAuth('signup')">Sign up</button>
-      </div>
-      ${mode === 'login' ? `
-        ${bioGet() ? `<button class="bio-btn" id="biobtn" onclick="bioLogin()">${ic('finger', 26)}<span>Log in with fingerprint<small>${esc(bioGet().name ? 'Continue as ' + bioGet().name : 'Use your phone or device lock')}</small></span></button><div class="orl">or use your password</div>` : ''}
+      </div>`}
+      ${bio ? '' : mode === 'login' ? `
         <label>Phone number or email</label><input id="l_phone" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="03001234567 or you@example.com" autocomplete="username" value="${esc(remGet())}">
         <label>Password</label><div class="pw"><input id="l_pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><button type="button" class="eye" onclick="togglePw('l_pass',this)" aria-label="Show password">${ic('eye', 20)}</button></div>
         <div class="lrow"><label class="chk rem"><input type="checkbox" id="l_rem" ${remGet() ? 'checked' : ''}> Remember me</label><a onclick="showForgot()">Forgot password?</a></div>
         <button class="btn" style="width:100%" id="lbtn" onclick="doLogin()">Log in</button>
+        ${bioGet() ? `<p class="lnk-row"><a onclick="showAuth('login')">${ic('finger', 15)} Use fingerprint instead</a></p>` : ''}
       ` : `
         <label>Full name *</label><input id="s_name">
         <label>Phone number *</label><input id="s_phone" type="tel" inputmode="numeric" placeholder="03001234567">
@@ -955,6 +1007,7 @@ function showAuth(mode = 'login') {
     </div></section>
   </div>`;
   startDemo();
+  if (bio && o.auto) setTimeout(() => { if ($('fpbtn') && !document.querySelector('.mback')) bioLogin(true); }, 450);
 }
 function shakeForm() { const f = document.querySelector('.af-in'); if (!f) return; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
 
@@ -1021,19 +1074,32 @@ async function bioEnable() {
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
       timeout: 60000, attestation: 'none' } });
     bioSet({ cid: b64u(cred.rawId), uid: me.id, name: me.name || '', rt: session.refresh_token });
-    toast('Fingerprint login is now on for this device'); return true;
+    bioDone(); return true;
   } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Cancelled. Fingerprint login was not turned on' : 'Could not turn on fingerprint login', 1); }
 }
-async function bioLogin() {
+function fpState(st, msg) { const b = $('fpbtn'), t = $('fpst'); if (b) b.className = 'fp ' + st; if (t) { t.textContent = msg; t.className = 'fp-st ' + st; } }
+async function bioLogin(auto) {
   const b = bioGet(); if (!b) return;
+  const btn = $('fpbtn'); if (btn && /scan|ok/.test(btn.className)) return;
+  fpState('scan', 'Waiting for your fingerprint...');
   try {
     await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: unb64u(b.cid), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
-  } catch (e) { return toast(e && e.name === 'NotAllowedError' ? 'Fingerprint check was cancelled' : 'Fingerprint login is not available. Use your password', 1); }
-  busyOn('biobtn');
+  } catch (e) {
+    const cancelled = e && (e.name === 'NotAllowedError' || e.name === 'AbortError');
+    fpState('idle', auto && cancelled ? 'Touch to unlock' : cancelled ? 'Not confirmed. Touch to try again' : 'Fingerprint is not available. Use your password');
+    if (!auto || !cancelled) { const f = document.querySelector('.bio-hero'); if (f) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); } }
+    return;
+  }
+  fpState('busy', 'Signing you in...');
   const { data, error } = await sb.auth.refreshSession({ refresh_token: b.rt });
-  if (error || !data || !data.session) { bioClear(); toast('Fingerprint login expired. Please log in with your password once', 1); return showAuth('login'); }
+  if (error || !data || !data.session) { bioClear(); toast('Fingerprint login expired. Please log in with your password once', 1); return showAuth('login', { pw: true }); }
   b.rt = data.session.refresh_token; bioSet(b);
-  boot();
+  fpState('ok', 'Verified');
+  setTimeout(boot, 650);
+}
+function bioForget() { bioClear(); showAuth('login', { pw: true }); toast('Fingerprint login removed from this device'); }
+function bioDone() {
+  openModal(`<div class="bio-done"><svg class="fck on" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 14-17"/></svg><h3>Fingerprint login is on</h3><p class="muted">Next time, just touch the sensor to log in. You can turn it off any time in Account and security.</p><div class="mfoot" style="justify-content:center"><button class="btn" onclick="closeModal()">Done</button></div></div>`);
 }
 function bioDisable() { bioClear(); toast('Fingerprint login turned off on this device'); closeModal(); openAccount(); }
 async function bioToggleFromAccount() { if (bioGet()) return bioDisable(); const ok = await bioEnable(); if (ok) { closeModal(); openAccount(); } }
@@ -1041,9 +1107,10 @@ async function offerBio() {
   let asked = false; try { asked = localStorage.getItem('anc_bio_ask') === '1'; } catch (e) {}
   if (bioGet() || asked || !(await bioSupported()) || !me) return;
   try { localStorage.setItem('anc_bio_ask', '1'); } catch (e) {}
-  setTimeout(() => { if (!me || $('modal')) return; openModal(`<div class="bigico">${ic('finger', 34)}</div><h3 style="text-align:center">Turn on fingerprint login?</h3>
-    <p class="muted" style="text-align:center;margin:8px 0 0">Next time, log in with your fingerprint, face or phone screen lock instead of typing your password. It works on this device only and you can turn it off any time in Account and security.</p>
-    <div class="mfoot" style="justify-content:center"><button class="btn gray" onclick="closeModal()">Not now</button><button class="btn" onclick="closeModal();bioEnable()">Turn on</button></div>`); }, 1500);
+  setTimeout(() => { if (!me || $('modal')) return; openModal(`<div class="bio-offer"><div class="fp mini idle"><i class="fr r1"></i><i class="fr r2"></i><span class="fpi">${ic('finger', 44)}</span></div>
+    <h3>Log in with your fingerprint</h3>
+    <ul class="bio-pts"><li>${ic('bolt', 18)}<span>One touch instead of typing your password</span></li><li>${ic('shield', 18)}<span>Your fingerprint never leaves your phone</span></li><li>${ic('phone', 18)}<span>Only on this device. Turn off any time</span></li></ul>
+    <div class="mfoot" style="justify-content:center"><button class="btn gray" onclick="closeModal()">Not now</button><button class="btn" onclick="closeModal();bioEnable()">Turn on</button></div></div>`); }, 1500);
 }
 // keep the device token in step with Supabase's rotating refresh token
 sb.auth.onAuthStateChange((ev, s) => { const b = bioGet(); if (b && s && s.user && s.user.id === b.uid && s.refresh_token && s.refresh_token !== b.rt) { b.rt = s.refresh_token; bioSet(b); } });
@@ -1057,7 +1124,7 @@ async function boot() {
   if (/^#verify=/.test(location.hash)) return showVerify(decodeURIComponent(location.hash.slice(8)));
   if (/^#vpo=/.test(location.hash)) return showVerifyPayout(decodeURIComponent(location.hash.slice(5)));
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return showAuth('login');
+  if (!session) return showAuth('login', { auto: true });
   const la = Number(SS.getItem('anc_la') || 0);
   if (la && Date.now() - la > IDLE_MS) { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); SS.removeItem('anc_la'); toast('You were logged out after 20 minutes of inactivity'); return showAuth('login'); }
   try { sb.auth.startAutoRefresh(); } catch (e) {}
@@ -1129,6 +1196,9 @@ const ICONS = {
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8"/><path d="M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 6 10 6a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   finger: '<path d="M12 11c0 3-.5 5.5-1.5 8"/><path d="M8 11a4 4 0 0 1 8 0c0 2.2-.2 4.3-.8 6.2"/><path d="M5 11a7 7 0 0 1 14 0c0 1.3-.1 2.6-.3 3.8"/><path d="M5.2 15.5c.2-1.5.3-3 .3-4.5"/><path d="M12 15c0 1.8-.3 3.5-.9 5"/>',
   logout: '<path d="M9 21H5V3h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
@@ -1705,6 +1775,7 @@ async function qrMatrix(text) {
     return m;
   } catch (e) { return null; }
 }
+const fileName = n => String(n || 'Member').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Member';
 async function deliverPdf(bytes, name, title, mode) {
   const blob = new Blob([bytes], { type: 'application/pdf' });
   if (mode === 'share' && navigator.canShare) {
@@ -1851,7 +1922,7 @@ async function receiptPdf(id, mode) {
       no: p.receipt_no, member: p.profiles?.name, phone: p.profiles?.phone, committee: p.memberships?.committees?.name, month: fmtMonth(p.month_label), amount: money(p.amount),
       method: p.method === 'cash' ? 'Cash' : (p.account_label || 'Bank / wallet'), submittedOn: fmtDT(p.created_at), verifiedOn: fmtDT(p.verified_at), remark: p.verify_note || '', qr
     }, L);
-    await deliverPdf(bytes, 'Receipt-' + (p.receipt_no || id) + '.pdf', 'Payment receipt ' + (p.receipt_no || ''), mode);
+    await deliverPdf(bytes, 'Installment-Slip (' + fileName(p.profiles?.name) + ').pdf', 'Payment receipt ' + (p.receipt_no || ''), mode);
   });
 }
 async function payoutSlipPdf(id, mode) {
@@ -1864,7 +1935,7 @@ async function payoutSlipPdf(id, mode) {
     const link = paid && location.protocol.startsWith('http') ? location.origin + '/#vpo=' + encodeURIComponent(no) : null;
     const qr = link ? await qrMatrix(link) : null;
     const bytes = await buildSlipPdf({ no, member: prof.name || '', phone: prof.phone || '', committee: p.committees?.name || (c && c.name) || '', month: fmtMonth(p.month_label), turn, amount: money(p.amount), paid, date: fmtDT(p.paid_at || p.created_at), paidBy: me.role === 'admin' ? me.name : 'AN Committees Administration', qr }, L);
-    await deliverPdf(bytes, 'Payout-slip-' + String(p.id).slice(0, 8) + '.pdf', 'Payout slip', mode);
+    await deliverPdf(bytes, 'Payout-Slip (' + fileName(prof.name) + ').pdf', 'Payout slip', mode);
   });
 }
 function stmtSection(m) {
@@ -1900,7 +1971,7 @@ async function statementPdf(uid, mode) {
   const sections = D.memberships.filter(m => m.user_id === uid && m.status === 'approved').map(stmtSection).filter(Boolean);
   await pdfTask(async L => {
     const bytes = await buildStatementPdf({ member: prof.name || '', phone: prof.phone || '', generatedOn: fmtDT(new Date()), sections }, L);
-    await deliverPdf(bytes, 'Statement-' + String(prof.name || 'member').replace(/[^A-Za-z0-9]+/g, '-') + '.pdf', 'Statement ' + (prof.name || ''), mode);
+    await deliverPdf(bytes, 'Statement (' + fileName(prof.name) + ').pdf', 'Statement ' + (prof.name || ''), mode);
   });
 }
 function dueMonthKeys(m) {
