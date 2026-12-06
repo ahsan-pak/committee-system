@@ -674,7 +674,7 @@ tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
 .grid .card:hover{box-shadow:0 16px 34px var(--shadow)}
 .mbox{box-shadow:0 30px 80px var(--shadow)}
 input[type=checkbox]{accent-color:var(--brand)}
-.themefade,.themefade *{transition:background-color .4s,color .4s,border-color .4s,fill .4s,stroke .4s!important}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:cubic-bezier(.4,0,.2,1);mix-blend-mode:normal}
 
 /* theme button */
 .tgl{display:flex;align-items:center;justify-content:center;gap:12px;width:42px;height:42px;flex:none;padding:0;border:1px solid var(--line);background:var(--c2);color:var(--mu);border-radius:50%;font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;transition:.3s}
@@ -1023,14 +1023,12 @@ function shakeForm() { const f = document.querySelector('.af-in'); if (!f) retur
 
 async function logout(msg) {
   const s = document.querySelector('.shell'); if (s) s.classList.add('out');
-  stopIdle();
   if (ch) { sb.removeChannel(ch); ch = null; }
   const b = bioGet(), keep = !!(b && me && b.uid === me.id);   // fingerprint login on: keep the device token, drop only this tab's session
   const end = keep
     ? (async () => { try { await sb.auth.stopAutoRefresh(); } catch (e) {} try { Object.keys(sessionStorage).filter(isAuthKey).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} })()
     : sb.auth.signOut({ scope: 'local' }).catch(() => {});
   await Promise.all([end, new Promise(r => setTimeout(r, 320))]);
-  try { sessionStorage.removeItem('anc_la'); } catch (e) {}
   me = null; D = { committees: [], memberships: [], payments: [], payouts: [], accounts: [], profiles: [], shares: [], draws: [] };
   closeModal(); showAuth('login'); toast(typeof msg === 'string' && msg ? msg : 'You have been logged out');
 }
@@ -1047,23 +1045,16 @@ function togglePw(id, btn) {
 const curTheme = () => document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 const themeBtnInner = () => { const l = curTheme() === 'light'; return ic(l ? 'moon' : 'sun', 20) + `<span class="tl">${l ? 'Dark mode' : 'Light mode'}</span>`; };
 function setTheme(t) {
-  const h = document.documentElement; h.classList.add('themefade'); h.setAttribute('data-theme', t);
+  const apply = () => {
+    document.documentElement.setAttribute('data-theme', t);
+    const m = $('tc'); if (m) m.setAttribute('content', t === 'light' ? '#F6F3EA' : '#0B0D12');
+    ['tgl', 'tgl2'].forEach(id => { const b = $(id); if (b) b.innerHTML = themeBtnInner(); });
+  };
   try { localStorage.setItem('anc_theme', t); } catch (e) {}
-  const m = $('tc'); if (m) m.setAttribute('content', t === 'light' ? '#F6F3EA' : '#0B0D12');
-  ['tgl', 'tgl2'].forEach(id => { const b = $(id); if (b) b.innerHTML = themeBtnInner(); });
-  setTimeout(() => h.classList.remove('themefade'), 500);
+  // one GPU crossfade between two snapshots instead of animating every element (no lag, no dropped frames)
+  if (document.startViewTransition && !reduced()) document.startViewTransition(apply); else apply();
 }
 function toggleTheme() { setTheme(curTheme() === 'light' ? 'dark' : 'light'); }
-
-// ---------- auto logout when idle ----------
-const IDLE_MS = 20 * 60 * 1000;
-let lastAct = Date.now(), idleT = null;
-function touchAct() { lastAct = Date.now(); SS.setItem('anc_la', String(lastAct)); }
-function stopIdle() { clearInterval(idleT); idleT = null; }
-function startIdle() { stopIdle(); touchAct(); idleT = setInterval(idleCheck, 20000); }
-function idleCheck() { if (!me) return stopIdle(); if (Date.now() - lastAct > IDLE_MS) { stopIdle(); logout('You were logged out after 20 minutes of inactivity'); } }
-['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(ev => document.addEventListener(ev, () => { if (me && Date.now() - lastAct > 5000) touchAct(); }, { passive: true }));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me) idleCheck(); });
 
 // ---------- fingerprint / face / screen-lock quick login (WebAuthn, stays on this device) ----------
 const BIO_KEY = 'anc_bio';
@@ -1135,8 +1126,6 @@ async function boot() {
   if (/^#vpo=/.test(location.hash)) return showVerifyPayout(decodeURIComponent(location.hash.slice(5)));
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return showAuth('login', { auto: true });
-  const la = Number(SS.getItem('anc_la') || 0);
-  if (la && Date.now() - la > IDLE_MS) { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); SS.removeItem('anc_la'); toast('You were logged out after 20 minutes of inactivity'); return showAuth('login'); }
   try { sb.auth.startAutoRefresh(); } catch (e) {}
   showLoader();
   const ok = await loadData(session.user.id);
@@ -1144,7 +1133,6 @@ async function boot() {
   tab = me.role === 'admin' ? 'a_home' : 'm_home';
   renderShell(true);
   subscribeRealtime();
-  startIdle();
   offerBio();
 }
 
@@ -2653,7 +2641,13 @@ async function checkUpdate(manual) {
   const sig = await fetchSig();
   if (!sig) { if (manual) toast('Could not check for updates. Check your internet', 1); return; }
   if (updBase === null) { updBase = sig; if (manual) toast('You have the latest version'); return; }
-  if (sig !== updBase) { if (manual) { updSnooze = 0; updShown = false; } showUpdate(); }
+  if (sig !== updBase) {
+    // confirm with a second fetch: if the host alters the page on every request (injected scripts etc.) we must not show a false banner
+    await new Promise(r => setTimeout(r, 1200));
+    const again = await fetchSig();
+    if (again !== sig) { if (manual) toast('You have the latest version'); return; }
+    if (manual) { updSnooze = 0; updShown = false; } showUpdate();
+  }
   else if (manual) toast('You have the latest version');
 }
 function showUpdate() {
