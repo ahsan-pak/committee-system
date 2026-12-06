@@ -1544,7 +1544,7 @@ function memberDue(m) {
   let end = null;
   if (c.start_date) {
     const s0 = new Date(c.start_date + 'T00:00:00'), st = new Date(s0.getFullYear(), s0.getMonth(), 1);
-    if (st > sd) sd = st;
+    sd = st;
     const n = Number(c.duration_months) || Number(c.total_members) || 12;
     end = mKey(new Date(st.getFullYear(), st.getMonth() + n - 1, 1));
   }
@@ -1952,7 +1952,7 @@ function stmtSection(m) {
   const c = D.committees.find(x => x.id === m.committee_id); if (!c) return null;
   const due = dueOf(m), nk = nowKey(), sum = (a, f) => a.filter(f).reduce((s, p) => s + Number(p.amount), 0);
   let sd = m.created_at ? new Date(m.created_at) : new Date(); sd = new Date(sd.getFullYear(), sd.getMonth(), 1);
-  if (c.start_date) { const s0 = new Date(c.start_date + 'T00:00:00'), st = new Date(s0.getFullYear(), s0.getMonth(), 1); if (st > sd) sd = st; }
+  if (c.start_date) { const s0 = new Date(c.start_date + 'T00:00:00'), st = new Date(s0.getFullYear(), s0.getMonth(), 1); sd = st; }
   const pays = D.payments.filter(p => p.membership_id === m.id && p.status !== 'rejected');
   let last = nk; pays.forEach(p => { if (p.month_label > last) last = p.month_label; });
   const rows = [], t = { due: 0, paid: 0, pend: 0, bal: 0 };
@@ -1992,7 +1992,7 @@ async function statementPdf(uid, mode) {
 function dueMonthKeys(m) {
   const c = D.committees.find(x => x.id === m.committee_id); if (!c) return [];
   const due = dueOf(m), nk = nowKey(); let sd = m.created_at ? new Date(m.created_at) : new Date(); sd = new Date(sd.getFullYear(), sd.getMonth(), 1);
-  if (c.start_date) { const s0 = new Date(c.start_date + 'T00:00:00'), st = new Date(s0.getFullYear(), s0.getMonth(), 1); if (st > sd) sd = st; }
+  if (c.start_date) { const s0 = new Date(c.start_date + 'T00:00:00'), st = new Date(s0.getFullYear(), s0.getMonth(), 1); sd = st; }
   const out = [];
   for (let i = 0; i < 80; i++) { const key = mKey(new Date(sd.getFullYear(), sd.getMonth() + i, 1)); if (key > nk) break; const rem = due - paidOf(m, key); if (rem > 0) out.push({ key, rem }); }
   return out;
