@@ -826,6 +826,8 @@ tr:hover td{background:transparent}tr:hover td:first-child{box-shadow:none}
 .updx{border:0;background:transparent;color:var(--mu);font-size:24px;line-height:1;width:32px;height:32px;border-radius:50%;cursor:pointer;flex:none}
 .updx:hover{background:var(--hov);color:var(--tx)}
 @media(max-width:899px){.updbar{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
+.sheet,.mbox,.mback{overscroll-behavior:contain}
+.scrim{touch-action:none}
 </style>
 </head>
 <body>
@@ -890,6 +892,7 @@ const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: 
 // ---------- modal ----------
 function openModal(html, wide) {
   closeModal();
+  setLock('modal', true);
   const d = document.createElement('div');
   d.id = 'modal'; d.className = 'mback';
   d.innerHTML = `<div class="mbox ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
@@ -897,7 +900,7 @@ function openModal(html, wide) {
   document.body.appendChild(d);
   const f = d.querySelector('input,select,textarea'); if (f) setTimeout(() => f.focus(), 40);
 }
-function closeModal() { const m = $('modal'); if (m) m.remove(); }
+function closeModal() { const m = $('modal'); if (m) m.remove(); setLock('modal', false); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); }
@@ -966,7 +969,7 @@ function animateCounts(root) {
 
 // ================= AUTH =================
 function showAuth(mode = 'login', o = {}) {
-  stopDemo();
+  stopDemo(); unlockAll();
   const bio = mode === 'login' && !o.pw && bioGet();
   $('app').innerHTML = `
   <div class="auth in">
@@ -1267,8 +1270,16 @@ function renderNav() {
   const sg = $('sg');
   if (sg) sg.innerHTML = list.map(([k, l, i], x) => `<button style="--k:${x}" class="${tab === k ? 'on' : ''}" onclick="setTab('${k}')">${ic(i, 20)}${l}${cnt(k)}</button>`).join('');
 }
-function openSheet() { document.body.classList.add('menu-open'); }
-function closeSheet() { document.body.classList.remove('menu-open'); }
+// stop the page behind a sheet / popup from scrolling (it used to scroll along on phones)
+const locks = new Set(); let lockY = 0;
+function setLock(k, on) {
+  const was = locks.size > 0; on ? locks.add(k) : locks.delete(k); const now = locks.size > 0, b = document.body.style;
+  if (!was && now) { lockY = window.scrollY; b.position = 'fixed'; b.top = '-' + lockY + 'px'; b.left = '0'; b.right = '0'; b.width = '100%'; }
+  else if (was && !now) { b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = ''; window.scrollTo(0, lockY); }
+}
+function unlockAll() { locks.clear(); const b = document.body.style; b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = ''; document.body.classList.remove('menu-open'); }
+function openSheet() { document.body.classList.add('menu-open'); setLock('sheet', true); }
+function closeSheet() { document.body.classList.remove('menu-open'); setLock('sheet', false); }
 let railPinned = false;
 function togglePin() { railPinned = !railPinned; const r = $('rail'); if (r) r.classList.toggle('open', railPinned); const t = $('pint'); if (t) t.textContent = railPinned ? 'Unpin sidebar' : 'Pin sidebar'; }
 document.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.card,.bt'); if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); } });
@@ -1945,14 +1956,19 @@ function stmtSection(m) {
   const pays = D.payments.filter(p => p.membership_id === m.id && p.status !== 'rejected');
   let last = nk; pays.forEach(p => { if (p.month_label > last) last = p.month_label; });
   const rows = [], t = { due: 0, paid: 0, pend: 0, bal: 0 };
-  for (let i = 0; i < 80; i++) {
-    const key = mKey(new Date(sd.getFullYear(), sd.getMonth() + i, 1)); if (key > last) break;
+  // the statement must also list payments made for months BEFORE the member's start month (no due for those months)
+  const sdKey = mKey(sd); let first = sdKey; pays.forEach(p => { if (p.month_label && p.month_label < first) first = p.month_label; });
+  const [fy, fm] = first.split('-').map(Number), base = new Date(fy, fm - 1, 1);
+  for (let i = 0; i < 120; i++) {
+    const key = mKey(new Date(base.getFullYear(), base.getMonth() + i, 1)); if (key > last) break;
+    const dueK = key < sdKey ? 0 : due;
     const pv = sum(pays, p => p.month_label === key && p.status === 'verified'), pp = sum(pays, p => p.month_label === key && p.status === 'pending');
-    const bal = Math.max(0, due - pv - pp), covered = pv + pp >= due;
-    let st = covered ? (pv >= due ? 'Paid' : 'Pending check') : (key < nk ? 'Overdue' : key === nk ? 'Due' : 'Upcoming');
+    if (!dueK && !pv && !pp) continue;
+    const bal = Math.max(0, dueK - pv - pp), covered = pv + pp >= dueK;
+    let st = covered ? (pv >= dueK ? (dueK ? 'Paid' : 'Paid (before start)') : 'Pending check') : (key < nk ? 'Overdue' : key === nk ? 'Due' : 'Upcoming');
     if (!covered && pv + pp > 0) st = key < nk ? 'Part paid, overdue' : 'Part paid';
-    if (key <= nk) { t.due += due; t.bal += bal; } t.paid += pv; t.pend += pp;
-    rows.push({ month: fmtMonth(key), due: money(due), paid: pv ? money(pv) : '-', pend: pp ? money(pp) : '-', bal: bal ? money(bal) : '-', balN: key <= nk ? bal : 0, status: st });
+    if (key <= nk) { t.due += dueK; t.bal += bal; } t.paid += pv; t.pend += pp;
+    rows.push({ month: fmtMonth(key), due: dueK ? money(dueK) : '-', paid: pv ? money(pv) : '-', pend: pp ? money(pp) : '-', bal: bal ? money(bal) : '-', balN: key <= nk ? bal : 0, status: st });
   }
   const cur = c.start_date ? curIdx(c) : 0, turns = [];
   const held = D.shares.filter(s => s.membership_id === m.id && s.slot_number).map(s => ({ n: s.slot_number, id: s.id }));
